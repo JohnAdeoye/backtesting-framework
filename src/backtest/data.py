@@ -85,7 +85,7 @@ def load_yahoo(
                 tickers,
                 start=start,
                 end=end,
-                auto_adjust=True,      # the adjusted-close point above
+                auto_adjust=True,  # the adjusted-close point above
                 progress=False,
                 group_by="column",
             )
@@ -194,8 +194,9 @@ def generate_synthetic(
         chol = np.linalg.cholesky(cov)
     except np.linalg.LinAlgError:
         # Not positive definite at this correlation and asset count.
-        warnings.warn("correlation matrix is not positive definite; using independence",
-                      stacklevel=2)
+        warnings.warn(
+            "correlation matrix is not positive definite; using independence", stacklevel=2
+        )
         chol = np.eye(n_assets)
 
     shocks = rng.standard_normal((n_days, n_assets)) @ chol.T
@@ -211,7 +212,9 @@ def generate_synthetic(
 
     # Correlated with absolute return, which matters for the impact model.
     base_volume = rng.uniform(5e5, 5e6, size=n_assets)
-    volumes = base_volume * (1.0 + 3.0 * np.abs(returns)) * rng.lognormal(0, 0.3, returns.shape)
+    volumes = (
+        base_volume * (1.0 + 3.0 * np.abs(returns)) * rng.lognormal(0, 0.3, returns.shape)
+    )
 
     return PriceData(
         prices=pd.DataFrame(prices, index=dates, columns=columns),

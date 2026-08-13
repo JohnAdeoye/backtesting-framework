@@ -92,7 +92,7 @@ class MeanReversion(Strategy):
                     continue
                 if position == 0.0:
                     if value > self.entry_z:
-                        position = -1.0     # stretched high, expect reversion down
+                        position = -1.0  # stretched high, expect reversion down
                     elif value < -self.entry_z:
                         position = 1.0
                 elif abs(value) < self.exit_z:

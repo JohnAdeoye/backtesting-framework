@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 
 from backtest import (
+    ZERO,
     BacktestConfig,
     MeanReversion,
-    ZERO,
     bootstrap_sharpe,
     generate_synthetic,
     parameter_surface,

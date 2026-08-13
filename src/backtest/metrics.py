@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
@@ -190,10 +190,9 @@ def deflated_sharpe_ratio(
     if n_trials == 1:
         expected_max = 0.0
     else:
-        expected_max = (
-            (1 - euler_mascheroni) * stats.norm.ppf(1 - 1.0 / n_trials)
-            + euler_mascheroni * stats.norm.ppf(1 - 1.0 / (n_trials * np.e))
-        )
+        expected_max = (1 - euler_mascheroni) * stats.norm.ppf(
+            1 - 1.0 / n_trials
+        ) + euler_mascheroni * stats.norm.ppf(1 - 1.0 / (n_trials * np.e))
 
     denom = np.sqrt(
         1.0 - skew * observed_sharpe + ((excess_kurtosis - 1.0) / 4.0) * observed_sharpe**2
@@ -321,8 +320,11 @@ def compute_performance(
         calmar=float(cagr / abs(mdd)) if mdd < 0 else float("nan"),
         hit_rate=float(len(wins) / n) if n else float("nan"),
         profit_factor=(
-            float(wins.sum() / abs(losses.sum())) if len(losses) and losses.sum() != 0
-            else float("inf") if len(wins) else float("nan")
+            float(wins.sum() / abs(losses.sum()))
+            if len(losses) and losses.sum() != 0
+            else float("inf")
+            if len(wins)
+            else float("nan")
         ),
         skew=_safe_skew(r),
         excess_kurtosis=_safe_excess_kurtosis(r),

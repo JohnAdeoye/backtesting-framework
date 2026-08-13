@@ -7,14 +7,14 @@ import pandas as pd
 import pytest
 
 from backtest import (
-    Backtester,
+    US_LARGE_CAP,
+    ZERO,
     BacktestConfig,
+    Backtester,
     BuyAndHold,
     MeanReversion,
     Momentum,
     Strategy,
-    ZERO,
-    US_LARGE_CAP,
     generate_synthetic,
 )
 
@@ -84,9 +84,9 @@ def test_engine_cannot_save_a_strategy_that_reads_the_future(single_asset):
             # lags it by one bar, which lines it up exactly.
             return np.sign(prices.pct_change().shift(-1)).fillna(0.0) / prices.shape[1]
 
-    result = Backtester(
-        single_asset.prices, config=BacktestConfig(cost_model=ZERO)
-    ).run(ReadsTheFuture())
+    result = Backtester(single_asset.prices, config=BacktestConfig(cost_model=ZERO)).run(
+        ReadsTheFuture()
+    )
 
     assert result.performance.sharpe > 5.0, (
         "expected an implausible Sharpe, since the strategy is cheating outright"
@@ -180,6 +180,7 @@ def test_weights_are_lagged_by_exactly_one_bar(single_asset):
 # ---------------------------------------------------------------------------
 # Input validation
 # ---------------------------------------------------------------------------
+
 
 def test_rejects_unsorted_index(data):
     shuffled = data.prices.iloc[::-1]

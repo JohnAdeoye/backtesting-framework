@@ -67,7 +67,9 @@ class CostModel:
             return np.zeros_like(traded)
 
         adv = np.asarray(daily_volume_notional, dtype=float)
-        vol = np.asarray(volatility, dtype=float) if not np.isscalar(volatility) else volatility
+        vol = (
+            np.asarray(volatility, dtype=float) if not np.isscalar(volatility) else volatility
+        )
 
         with np.errstate(divide="ignore", invalid="ignore"):
             participation = np.where(adv > 0, traded / adv, 0.0)
@@ -129,12 +131,14 @@ FUTURES = CostModel(
 )
 
 #: Crypto.
-CRYPTO = CostModel(commission_bps=10.0, spread_bps=5.0, impact_coefficient=0.5,
-                   short_borrow_bps=200.0)
+CRYPTO = CostModel(
+    commission_bps=10.0, spread_bps=5.0, impact_coefficient=0.5, short_borrow_bps=200.0
+)
 
 #: Frictionless. For isolating the effect of costs only.
-ZERO = CostModel(commission_bps=0.0, spread_bps=0.0, impact_coefficient=0.0,
-                 short_borrow_bps=0.0)
+ZERO = CostModel(
+    commission_bps=0.0, spread_bps=0.0, impact_coefficient=0.0, short_borrow_bps=0.0
+)
 
 
 @dataclass(frozen=True)

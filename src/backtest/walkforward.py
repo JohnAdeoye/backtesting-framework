@@ -8,15 +8,16 @@ plateau and an overfit one has a spike.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from itertools import product
-from typing import Any, Callable, Iterable
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from .engine import Backtester, BacktestConfig, BacktestResult
-from .metrics import compute_performance, deflated_sharpe_ratio, Performance
+from .engine import BacktestConfig, Backtester
+from .metrics import Performance, compute_performance, deflated_sharpe_ratio
 
 
 @dataclass
@@ -65,7 +66,7 @@ def walk_forward(
     """
     config = config or BacktestConfig()
     keys = list(param_grid.keys())
-    combos = [dict(zip(keys, values)) for values in product(*param_grid.values())]
+    combos = [dict(zip(keys, values, strict=True)) for values in product(*param_grid.values())]
     if not combos:
         raise ValueError("param_grid produced no combinations")
 
@@ -135,9 +136,7 @@ def walk_forward(
     return WalkForwardResult(
         returns=combined,
         equity=equity,
-        performance=compute_performance(
-            combined, equity, periods=config.periods_per_year
-        ),
+        performance=compute_performance(combined, equity, periods=config.periods_per_year),
         folds=pd.DataFrame(fold_rows).set_index("fold"),
         chosen_parameters=chosen,
     )
@@ -158,7 +157,7 @@ def parameter_surface(
     """
     config = config or BacktestConfig()
     keys = list(param_grid.keys())
-    combos = [dict(zip(keys, values)) for values in product(*param_grid.values())]
+    combos = [dict(zip(keys, values, strict=True)) for values in product(*param_grid.values())]
 
     bt = Backtester(prices, volumes, config)
     rows = []
@@ -189,15 +188,17 @@ def parameter_surface(
 
     n_trials = len(frame)
     frame["deflated_sharpe"] = frame.apply(
-        lambda row: deflated_sharpe_ratio(
-            row["sharpe"],
-            n_trials=n_trials,
-            n_obs=int(row.get("n_days", 0) or 0),
-            skew=float(row.get("skew", 0.0) or 0.0),
-            excess_kurtosis=float(row.get("excess_kurtosis", 0.0) or 0.0),
-        )
-        if np.isfinite(row.get("sharpe", np.nan))
-        else np.nan,
+        lambda row: (
+            deflated_sharpe_ratio(
+                row["sharpe"],
+                n_trials=n_trials,
+                n_obs=int(row.get("n_days", 0) or 0),
+                skew=float(row.get("skew", 0.0) or 0.0),
+                excess_kurtosis=float(row.get("excess_kurtosis", 0.0) or 0.0),
+            )
+            if np.isfinite(row.get("sharpe", np.nan))
+            else np.nan
+        ),
         axis=1,
     )
     return frame.sort_values("sharpe", ascending=False).reset_index(drop=True)

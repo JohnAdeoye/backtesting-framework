@@ -1,10 +1,10 @@
 """Command line interface.
 
-    backtest run       one strategy, full report
-    backtest compare   several strategies side by side
-    backtest costs     the same strategy under different cost assumptions
-    backtest sweep     a parameter grid, with a multiple-testing correction
-    backtest walk      walk-forward, out-of-sample only
+backtest run       one strategy, full report
+backtest compare   several strategies side by side
+backtest costs     the same strategy under different cost assumptions
+backtest sweep     a parameter grid, with a multiple-testing correction
+backtest walk      walk-forward, out-of-sample only
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pandas as pd
 
 from . import costs as cost_models
 from .data import generate_synthetic, load_yahoo
-from .engine import Backtester, BacktestConfig
+from .engine import BacktestConfig, Backtester
 from .strategy import (
     BuyAndHold,
     MeanReversion,
@@ -83,8 +83,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     result = bt.run(_build(args.strategy, args))
 
     print(f"\ndata: {data!r}")
-    print(f"costs: {args.costs} "
-          f"({result.metadata['cost_round_trip_bps']:.1f} bps round trip)\n")
+    print(
+        f"costs: {args.costs} ({result.metadata['cost_round_trip_bps']:.1f} bps round trip)\n"
+    )
     print(result.summary())
 
     if args.bootstrap:
@@ -163,9 +164,20 @@ def cmd_sweep(args: argparse.Namespace) -> int:
 
     print(f"\ndata: {data!r}")
     print(f"{len(surface)} parameter combinations tested\n")
-    cols = [c for c in surface.columns if c in {*grid, "sharpe", "gross_sharpe",
-                                                "cagr", "max_drawdown", "turnover",
-                                                "deflated_sharpe"}]
+    cols = [
+        c
+        for c in surface.columns
+        if c
+        in {
+            *grid,
+            "sharpe",
+            "gross_sharpe",
+            "cagr",
+            "max_drawdown",
+            "turnover",
+            "deflated_sharpe",
+        }
+    ]
     with pd.option_context("display.float_format", lambda v: f"{v:8.3f}"):
         print(surface[cols].head(args.top).to_string(index=False))
 
@@ -218,25 +230,38 @@ def build_parser() -> argparse.ArgumentParser:
 
     def add_common(p: argparse.ArgumentParser) -> None:
         data_group = p.add_argument_group("data")
-        data_group.add_argument("--tickers", nargs="*", default=None,
-                                help="Yahoo tickers; omit for synthetic data")
+        data_group.add_argument(
+            "--tickers", nargs="*", default=None, help="Yahoo tickers; omit for synthetic data"
+        )
         data_group.add_argument("--start", default="2015-01-01")
         data_group.add_argument("--end", default=None)
-        data_group.add_argument("--synthetic", action="store_true",
-                                help="force synthetic data even if tickers are given")
+        data_group.add_argument(
+            "--synthetic",
+            action="store_true",
+            help="force synthetic data even if tickers are given",
+        )
         data_group.add_argument("--days", type=int, default=1500)
         data_group.add_argument("--assets", type=int, default=5)
         data_group.add_argument("--seed", type=int, default=0)
-        data_group.add_argument("--mean-reversion", type=float, default=0.0,
-                                dest="mean_reversion",
-                                help="synthetic only: inject reversal of this strength")
-        data_group.add_argument("--momentum", type=float, default=0.0,
-                                help="synthetic only: inject trend of this strength")
+        data_group.add_argument(
+            "--mean-reversion",
+            type=float,
+            default=0.0,
+            dest="mean_reversion",
+            help="synthetic only: inject reversal of this strength",
+        )
+        data_group.add_argument(
+            "--momentum",
+            type=float,
+            default=0.0,
+            help="synthetic only: inject trend of this strength",
+        )
 
         run_group = p.add_argument_group("backtest")
         run_group.add_argument("--costs", choices=list(COST_PRESETS), default="large-cap")
-        run_group.add_argument("--lag", type=int, default=1,
-                               help="execution lag in bars; 1 is the honest default")
+        run_group.add_argument(
+            "--lag", type=int, default=1, help="execution lag in bars; 1 is the honest default"
+        )
         run_group.add_argument("--rebalance", default="daily")
         run_group.add_argument("--leverage", type=float, default=1.0)
         run_group.add_argument("--lookback", type=int, default=20)
@@ -245,14 +270,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_run = sub.add_parser("run", help="run one strategy")
     p_run.add_argument("strategy", choices=list(STRATEGIES))
-    p_run.add_argument("--bootstrap", action="store_true",
-                       help="block-bootstrap confidence interval for the Sharpe ratio")
+    p_run.add_argument(
+        "--bootstrap",
+        action="store_true",
+        help="block-bootstrap confidence interval for the Sharpe ratio",
+    )
     add_common(p_run)
     p_run.set_defaults(func=cmd_run)
 
     p_cmp = sub.add_parser("compare", help="several strategies side by side")
-    p_cmp.add_argument("--strategies", nargs="+", default=["hold", "reversion", "momentum"],
-                       choices=list(STRATEGIES))
+    p_cmp.add_argument(
+        "--strategies",
+        nargs="+",
+        default=["hold", "reversion", "momentum"],
+        choices=list(STRATEGIES),
+    )
     add_common(p_cmp)
     p_cmp.set_defaults(func=cmd_compare)
 

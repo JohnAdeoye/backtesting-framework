@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .costs import CostModel, US_LARGE_CAP
+from .costs import US_LARGE_CAP, CostModel
 from .metrics import Performance, compute_performance, drawdown_series
 
 
@@ -38,11 +38,7 @@ class BacktestResult:
         name = self.metadata.get("strategy", "strategy")
         start = self.returns.index[0].date()
         end = self.returns.index[-1].date()
-        return (
-            f"{name}  {start} to {end}\n"
-            f"{'-' * 60}\n"
-            f"{self.performance.summary()}"
-        )
+        return f"{name}  {start} to {end}\n{'-' * 60}\n{self.performance.summary()}"
 
     def __repr__(self) -> str:
         return (
@@ -167,8 +163,11 @@ class Backtester:
 
         # Leverage cap on gross exposure.
         gross = weights.abs().sum(axis=1)
-        scale = np.where(gross > self.config.max_leverage,
-                         self.config.max_leverage / gross.replace(0, np.nan), 1.0)
+        scale = np.where(
+            gross > self.config.max_leverage,
+            self.config.max_leverage / gross.replace(0, np.nan),
+            1.0,
+        )
         weights = weights.mul(pd.Series(scale, index=weights.index).fillna(1.0), axis=0)
 
         # The execution lag.
@@ -211,12 +210,10 @@ class Backtester:
                 periods_per_year=self.config.periods_per_year,
             )
 
-
         cost_fraction = cost_frame.sum(axis=1) / self.config.initial_capital
         net_returns = gross_returns - cost_fraction
 
         equity = self.config.initial_capital * (1.0 + net_returns).cumprod()
-
 
         trades = self._build_trade_log(held, self.prices, weight_changes)
 

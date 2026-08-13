@@ -8,14 +8,14 @@ import pandas as pd
 import pytest
 
 from backtest import (
-    Backtester,
+    ZERO,
     BacktestConfig,
+    Backtester,
     BuyAndHold,
     MeanReversion,
     Momentum,
     RandomStrategy,
     TimeSeriesMomentum,
-    ZERO,
     generate_synthetic,
 )
 
@@ -96,9 +96,7 @@ def test_transaction_costs_decide_whether_mean_reversion_works():
 
     # Liquid costs take a material bite without killing it.
     assert large_cap < gross
-    assert gross - large_cap > 0.15, (
-        f"gross {gross:.2f} vs large-cap net {large_cap:.2f}"
-    )
+    assert gross - large_cap > 0.15, f"gross {gross:.2f} vs large-cap net {large_cap:.2f}"
 
     # Wider spreads turn the same signal into a losing strategy outright.
     assert small_cap < 0.0, (
