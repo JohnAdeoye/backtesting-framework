@@ -7,7 +7,7 @@ An event loop is not what prevents look-ahead bias; the execution lag applied in
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -121,7 +121,9 @@ class Backtester:
 
     def _rebalance_mask(self) -> pd.Series:
         """Dates on which the position is allowed to change."""
-        idx = self.prices.index
+        # Guaranteed by the DatetimeIndex check in _validate; `to_period` below
+        # exists only on DatetimeIndex.
+        idx = cast(pd.DatetimeIndex, self.prices.index)
         rb = self.config.rebalance
 
         if rb == "daily":
@@ -252,6 +254,11 @@ class Backtester:
         """One row per non-zero weight change."""
         rows = []
         for date, row in changes.iterrows():
+            # Looked up once per date rather than once per asset. `iterrows`
+            # types the label as Hashable, which the .loc overloads reject.
+            label = cast(Any, date)
+            held_row = held.loc[label]
+            price_row = prices.loc[label]
             for asset, delta in row.items():
                 if abs(delta) < 1e-12:
                     continue
@@ -260,8 +267,8 @@ class Backtester:
                         "date": date,
                         "asset": asset,
                         "weight_change": delta,
-                        "new_weight": held.loc[date, asset],
-                        "price": prices.loc[date, asset],
+                        "new_weight": held_row[asset],
+                        "price": price_row[asset],
                         "side": "buy" if delta > 0 else "sell",
                     }
                 )

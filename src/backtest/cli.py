@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Iterable
 from typing import Any
 
 import pandas as pd
@@ -147,7 +148,7 @@ def cmd_costs(args: argparse.Namespace) -> int:
 
 def cmd_sweep(args: argparse.Namespace) -> int:
     data = _load(args)
-    grid = {
+    grid: dict[str, Iterable[Any]] = {
         "lookback": [5, 10, 15, 20, 30, 40, 60],
         "entry_z": [0.5, 0.75, 1.0, 1.5, 2.0],
     }
@@ -195,7 +196,7 @@ def cmd_sweep(args: argparse.Namespace) -> int:
 
 def cmd_walk(args: argparse.Namespace) -> int:
     data = _load(args)
-    grid = {"lookback": [5, 10, 20, 30], "entry_z": [0.75, 1.0, 1.5]}
+    grid: dict[str, Iterable[Any]] = {"lookback": [5, 10, 20, 30], "entry_z": [0.75, 1.0, 1.5]}
     if args.strategy == "momentum":
         grid = {"lookback": [60, 126, 252], "skip": [5, 21]}
 

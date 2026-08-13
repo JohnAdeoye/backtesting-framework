@@ -103,6 +103,11 @@ def _extract_fields(
 ) -> tuple[pd.DataFrame, pd.DataFrame | None]:
     """Pull Close and Volume out of yfinance's layout, which differs between a
     single ticker and several and has changed between versions."""
+    # yfinance returns a Series when a selection collapses to one column, so
+    # both are possible here and each is narrowed to a frame before returning.
+    close: pd.DataFrame | pd.Series
+    volume: pd.DataFrame | pd.Series | None
+
     if isinstance(frame.columns, pd.MultiIndex):
         level0 = set(frame.columns.get_level_values(0))
         if "Close" in level0:
@@ -124,6 +129,8 @@ def _extract_fields(
 
     if isinstance(close, pd.Series):
         close = close.to_frame()
+    if isinstance(volume, pd.Series):
+        volume = volume.to_frame()
     return close, volume
 
 

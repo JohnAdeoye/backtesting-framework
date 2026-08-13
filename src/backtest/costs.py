@@ -67,9 +67,9 @@ class CostModel:
             return np.zeros_like(traded)
 
         adv = np.asarray(daily_volume_notional, dtype=float)
-        vol = (
-            np.asarray(volatility, dtype=float) if not np.isscalar(volatility) else volatility
-        )
+        # A scalar becomes a 0-d array and broadcasts the same way, so there is
+        # no need to branch on np.isscalar.
+        vol = np.asarray(volatility, dtype=float)
 
         with np.errstate(divide="ignore", invalid="ignore"):
             participation = np.where(adv > 0, traded / adv, 0.0)
@@ -163,6 +163,6 @@ class SlippageModel:
         Symmetric noise would average to zero and model nothing.
         """
         direction = np.sign(traded_quantity)
-        vol = volatility if np.isscalar(volatility) else np.asarray(volatility)
+        vol = np.asarray(volatility, dtype=float)
         slip_frac = self.volatility_multiple * vol + self.fixed_bps / 10_000.0
         return price * (1.0 + direction * slip_frac)

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -191,7 +192,9 @@ class TimeSeriesMomentum(Strategy):
 
     def generate_weights(self, prices: pd.DataFrame) -> pd.DataFrame:
         returns = prices.pct_change()
-        signal = np.sign(prices / prices.shift(self.lookback) - 1.0)
+        # A numpy ufunc over a DataFrame returns a DataFrame; the stubs say
+        # ndarray.
+        signal = cast(pd.DataFrame, np.sign(prices / prices.shift(self.lookback) - 1.0))
         raw = signal.fillna(0.0)
 
         if self.vol_target is not None:
