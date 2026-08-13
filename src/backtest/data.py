@@ -121,11 +121,16 @@ def _extract_fields(
                 else None
             )
     else:
-        close = frame[["Close"]].copy()
-        close.columns = tickers[:1]
-        volume = frame[["Volume"]].copy() if "Volume" in frame.columns else None
-        if volume is not None:
-            volume.columns = tickers[:1]
+        # Selecting with a list always yields a frame, so these two are named
+        # separately from the union above to keep `.columns` assignable.
+        single_close = frame[["Close"]].copy()
+        single_close.columns = pd.Index(tickers[:1])
+        close = single_close
+
+        single_volume = frame[["Volume"]].copy() if "Volume" in frame.columns else None
+        if single_volume is not None:
+            single_volume.columns = pd.Index(tickers[:1])
+        volume = single_volume
 
     if isinstance(close, pd.Series):
         close = close.to_frame()
