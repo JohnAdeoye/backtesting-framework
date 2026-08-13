@@ -1,0 +1,64 @@
+---
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      # No network in CI: every test runs against the synthetic generator, which
+      # is why the generator produces data with known statistical properties
+      # rather than just noise.
+      - name: Test
+        run: pytest -q --cov=backtest --cov-report=term-missing
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install ruff mypy pandas-stubs
+      - run: ruff check src tests
+      - run: ruff format --check src tests
+      - run: mypy src --ignore-missing-imports
+
+  cli:
+    name: cli smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e .
+      - name: Exercise every subcommand on synthetic data
+        run: |
+          backtest run reversion --days 800 --assets 3
+          backtest compare --days 800 --assets 4
+          backtest costs reversion --days 800 --assets 3
+          backtest sweep reversion --days 800 --assets 3 --top 5
+          backtest walk reversion --days 1200 --assets 3 --train 400 --test 100
