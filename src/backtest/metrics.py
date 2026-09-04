@@ -174,6 +174,8 @@ def deflated_sharpe_ratio(
     n_obs: int,
     skew: float = 0.0,
     excess_kurtosis: float = 0.0,
+    *,
+    trial_sharpe_std: float,
 ) -> float:
     """Probability the true Sharpe is above zero, given how many trials were run.
 
@@ -181,8 +183,19 @@ def deflated_sharpe_ratio(
     distribution is not zero, so the best of a parameter sweep looks good
     whether or not anything in it has an edge. This compares the observed value
     against the expected maximum for that many trials.
+
+    Args:
+        observed_sharpe: Per-observation, not annualised, so that it is on the
+            same footing as `n_obs`.
+        trial_sharpe_std: Spread of the Sharpe estimates across the trials that
+            were searched. The expected maximum is in units of that spread, so
+            without it the benchmark is roughly 3 for any wide search — above
+            any per-day Sharpe, and the result collapses to zero regardless of
+            skill.
     """
     if n_trials < 1 or n_obs < 2 or np.isnan(observed_sharpe):
+        return float("nan")
+    if not np.isfinite(trial_sharpe_std) or trial_sharpe_std < 0.0:
         return float("nan")
 
     # Expected maximum under the null of no skill.
@@ -190,9 +203,10 @@ def deflated_sharpe_ratio(
     if n_trials == 1:
         expected_max = 0.0
     else:
-        expected_max = (1 - euler_mascheroni) * stats.norm.ppf(
-            1 - 1.0 / n_trials
-        ) + euler_mascheroni * stats.norm.ppf(1 - 1.0 / (n_trials * np.e))
+        expected_max = trial_sharpe_std * (
+            (1 - euler_mascheroni) * stats.norm.ppf(1 - 1.0 / n_trials)
+            + euler_mascheroni * stats.norm.ppf(1 - 1.0 / (n_trials * np.e))
+        )
 
     denom = np.sqrt(
         1.0 - skew * observed_sharpe + ((excess_kurtosis - 1.0) / 4.0) * observed_sharpe**2

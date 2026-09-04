@@ -17,7 +17,12 @@ import numpy as np
 import pandas as pd
 
 from .engine import BacktestConfig, Backtester
-from .metrics import Performance, compute_performance, deflated_sharpe_ratio
+from .metrics import (
+    TRADING_DAYS,
+    Performance,
+    compute_performance,
+    deflated_sharpe_ratio,
+)
 
 
 @dataclass
@@ -187,14 +192,20 @@ def parameter_surface(
         return frame
 
     n_trials = len(frame)
+    # The deflation is expressed per observation, against a daily n_obs, so the
+    # annualised Sharpes in the frame come back down by sqrt(252) first.
+    per_day = frame["sharpe"] / np.sqrt(TRADING_DAYS)
+    trial_std = float(per_day.std(ddof=1)) if n_trials > 1 else 0.0
+
     frame["deflated_sharpe"] = frame.apply(
         lambda row: (
             deflated_sharpe_ratio(
-                row["sharpe"],
+                row["sharpe"] / np.sqrt(TRADING_DAYS),
                 n_trials=n_trials,
                 n_obs=int(row.get("n_days", 0) or 0),
                 skew=float(row.get("skew", 0.0) or 0.0),
                 excess_kurtosis=float(row.get("excess_kurtosis", 0.0) or 0.0),
+                trial_sharpe_std=trial_std,
             )
             if np.isfinite(row.get("sharpe", np.nan))
             else np.nan

@@ -74,17 +74,46 @@ def test_sharpe_standard_error_is_large_for_short_samples():
 
 def test_deflated_sharpe_falls_as_trials_increase():
     """More trials, lower probability of a real edge."""
-    one_trial = deflated_sharpe_ratio(1.5, n_trials=1, n_obs=1000)
-    many_trials = deflated_sharpe_ratio(1.5, n_trials=500, n_obs=1000)
+    # Per-observation Sharpes, to match n_obs.
+    one_trial = deflated_sharpe_ratio(0.06, n_trials=1, n_obs=1000, trial_sharpe_std=0.03)
+    many_trials = deflated_sharpe_ratio(0.06, n_trials=500, n_obs=1000, trial_sharpe_std=0.03)
     assert many_trials < one_trial
     assert 0.0 <= many_trials <= 1.0
 
 
 def test_deflated_sharpe_punishes_a_big_search():
     """A modest Sharpe from a small search beats a large one from a big search."""
-    honest = deflated_sharpe_ratio(0.9, n_trials=5, n_obs=2000)
-    overfit = deflated_sharpe_ratio(1.5, n_trials=5000, n_obs=2000)
+    honest = deflated_sharpe_ratio(0.05, n_trials=5, n_obs=2000, trial_sharpe_std=0.03)
+    overfit = deflated_sharpe_ratio(0.07, n_trials=5000, n_obs=2000, trial_sharpe_std=0.03)
     assert honest > overfit
+
+
+def test_deflated_sharpe_is_unconvinced_by_the_best_of_a_wide_search():
+    """The maximum of many no-skill trials must not read as an edge.
+
+    Without the trial-dispersion scaling the benchmark sits near 3 in Sharpe
+    units, far above any per-day figure, and every input returns 0.
+    """
+    rng = np.random.default_rng(7)
+    n_trials, n_obs = 500, 1000
+    sharpes = np.array(
+        [
+            (lambda r: r.mean() / r.std(ddof=1))(rng.normal(0.0, 0.01, n_obs))
+            for _ in range(n_trials)
+        ]
+    )
+
+    best_of_search = deflated_sharpe_ratio(
+        float(sharpes.max()), n_trials=n_trials, n_obs=n_obs,
+        trial_sharpe_std=float(sharpes.std(ddof=1)),
+    )
+    assert best_of_search < 0.5
+
+    single_look = deflated_sharpe_ratio(
+        float(sharpes.max()), n_trials=1, n_obs=n_obs,
+        trial_sharpe_std=float(sharpes.std(ddof=1)),
+    )
+    assert single_look > 0.9
 
 
 def test_max_drawdown_on_a_known_path():
