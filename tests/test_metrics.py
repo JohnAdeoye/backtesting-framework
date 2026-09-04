@@ -104,13 +104,17 @@ def test_deflated_sharpe_is_unconvinced_by_the_best_of_a_wide_search():
     )
 
     best_of_search = deflated_sharpe_ratio(
-        float(sharpes.max()), n_trials=n_trials, n_obs=n_obs,
+        float(sharpes.max()),
+        n_trials=n_trials,
+        n_obs=n_obs,
         trial_sharpe_std=float(sharpes.std(ddof=1)),
     )
     assert best_of_search < 0.5
 
     single_look = deflated_sharpe_ratio(
-        float(sharpes.max()), n_trials=1, n_obs=n_obs,
+        float(sharpes.max()),
+        n_trials=1,
+        n_obs=n_obs,
         trial_sharpe_std=float(sharpes.std(ddof=1)),
     )
     assert single_look > 0.9
